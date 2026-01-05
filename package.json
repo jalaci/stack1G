@@ -1,0 +1,19 @@
+{
+  "name": "run-this-stack",
+  "version": "1.0.0",
+  "description": "One-click scraping stack with n8n, Fly.io, and Cloudflare",
+  "scripts": {
+    "deploy": "fly launch --no-deploy && ./scripts/bootstrap.sh",
+    "dev": "n8n start --tunnel",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "scraping",
+    "automation",
+    "n8n",
+    "workflow",
+    "monitoring"
+  ],
+  "author": "Scraping Stack",
+  "license": "MIT"
+}

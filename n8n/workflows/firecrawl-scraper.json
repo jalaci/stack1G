@@ -1,0 +1,156 @@
+{
+  "name": "Firecrawl Scraper Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook-node-id",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "firecrawl-scraper",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "url",
+              "value": "={{ $json.url }}"
+            }
+          ]
+        }
+      },
+      "id": "set-url-node-id",
+      "name": "Set URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "formats": [
+            "markdown",
+            "html",
+            "links"
+          ],
+          "onlyMainContent": true,
+          "removeTags": [
+            "nav",
+            "footer",
+            "script",
+            "style"
+          ]
+        }
+      },
+      "id": "firecrawl-scrape-node-id",
+      "name": "Firecrawl Scrape",
+      "type": "n8n-nodes-base.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        780,
+        300
+      ],
+      "credentials": {
+        "firecrawlApi": {
+          "id": "firecrawl-cred-id",
+          "name": "Firecrawl API credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableName": "scraped_content",
+        "values": {
+          "string": [
+            {
+              "column": "url",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "column": "content",
+              "value": "={{ $json.markdown }}"
+            },
+            {
+              "column": "html",
+              "value": "={{ $json.html }}"
+            },
+            {
+              "column": "created_at",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "insert-db-node-id",
+      "name": "Insert to DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres-cred-id",
+          "name": "Postgres credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set URL": {
+      "main": [
+        [
+          {
+            "node": "Firecrawl Scrape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firecrawl Scrape": {
+      "main": [
+        [
+          {
+            "node": "Insert to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveManualExecutions": true,
+    "callerPolicy": "any"
+  },
+  "id": "firecrawl-scraper-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": []
+}

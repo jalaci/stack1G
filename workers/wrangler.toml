@@ -1,0 +1,9 @@
+name = "content-monitor"
+main = "monitor.ts"
+compatibility_date = "2023-12-01"
+
+[triggers]
+crons = ["0 */6 * * *"]  # Run every 6 hours
+
+[env.production]
+account_id = "your-account-id"

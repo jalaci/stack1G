@@ -1,0 +1,30 @@
+app = "run-this-stack"
+
+[build]
+dockerfile = "fly/Dockerfile"
+
+[env]
+N8N_EDITOR_BASE_URL = "https://run-this-stack.fly.dev"
+WEBHOOK_URL = "https://run-this-stack.fly.dev"
+N8N_SECURE_COOKIE = "true"
+
+[[mounts]]
+source = "n8n_data"
+destination = "/home/node/.n8n"
+
+[[services]]
+internal_port = 5678
+protocol = "tcp"
+
+[[services.ports]]
+handlers = ["http"]
+port = 80
+
+[[services.ports]]
+handlers = ["tls", "http"]
+port = 443
+
+[[vm]]
+cpu_kind = "shared"
+cpus = 1
+memory_mb = 1024

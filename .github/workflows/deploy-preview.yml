@@ -1,0 +1,60 @@
+name: Deploy Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+env:
+  FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+jobs:
+  deploy-preview:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Fly CLI
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Create Fly App for Preview
+        run: |
+          PR_NUMBER=${{ github.event.number }}
+          APP_NAME="preview-${PR_NUMBER}-${GITHUB_RUN_NUMBER}"
+          flyctl apps create $APP_NAME --org ${{ secrets.FLY_ORG }}
+          flyctl postgres create --name ${APP_NAME}-db --region ${{ vars.FLY_REGION || 'lax' }} --org ${{ secrets.FLY_ORG }}
+          
+      - name: Deploy to Fly.io
+        run: |
+          PR_NUMBER=${{ github.event.number }}
+          APP_NAME="preview-${PR_NUMBER}-${GITHUB_RUN_NUMBER}"
+          flyctl -a $APP_NAME deploy --remote-only
+
+      - name: Add PR Comment
+        uses: actions/github-script@v6
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '🚀 Deployed preview: https://' + '${{ github.event.number }}-${{ github.run_number }}.fly.dev'
+            })
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Fly CLI
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Delete Preview App
+        run: |
+          PR_NUMBER=${{ github.event.number }}
+          # Find and delete the preview app
+          PREVIEW_APPS=$(flyctl apps list --json | jq -r ".[] | select(.Name | startswith(\"preview-${PR_NUMBER}-\")).Name")
+          for app in $PREVIEW_APPS; do
+            flyctl apps destroy $app --yes
+            # Also destroy associated postgres
+            flyctl postgres destroy ${app}-db --yes
+          done

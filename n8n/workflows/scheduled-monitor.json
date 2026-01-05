@@ -1,0 +1,241 @@
+{
+  "name": "Scheduled Content Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "monitor",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-node-id",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "content-monitor",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "url",
+              "value": "={{ $json.url || 'https://example.com' }}"
+            }
+          ]
+        }
+      },
+      "id": "set-url-node-id",
+      "name": "Set URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "method",
+              "value": "GET"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-request-node-id",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "bucketName": "scraped-content-bucket",
+        "fileName": "={{ $json.url.replace('https://', '').replace('http://', '').replace(/[\/:]/g, '_') }}.html"
+      },
+      "id": "s3-get-node-id",
+      "name": "Get from S3",
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        240
+      ],
+      "credentials": {
+        "s3": {
+          "id": "s3-cred-id",
+          "name": "S3 credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "={{ $json.data }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "check-changes-node-id",
+      "name": "Check for Changes",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "bucketName": "scraped-content-bucket",
+        "fileName": "={{ $json.url.replace('https://', '').replace('http://', '').replace(/[\/:]/g, '_') }}.html",
+        "body": "={{ $json.data }}"
+      },
+      "id": "s3-put-node-id",
+      "name": "Save to S3",
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 3,
+      "position": [
+        1560,
+        240
+      ],
+      "credentials": {
+        "s3": {
+          "id": "s3-cred-id",
+          "name": "S3 credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "to": "={{ $json.notification_email || 'admin@example.com' }}",
+        "subject": "Content Change Detected: {{ $json.url }}",
+        "html": "<p>Content has changed at: {{ $json.url }}</p><p>Previous: {{ $json.previous_content }}</p><p>New: {{ $json.data }}</p>"
+      },
+      "id": "send-email-node-id",
+      "name": "Send Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        360
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "smtp-cred-id",
+          "name": "SMTP credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set URL": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get from S3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check for Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get from S3": {
+      "main": [
+        [
+          {
+            "node": "Check for Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Changes": {
+      "main": [
+        [
+          {
+            "node": "Save to S3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveManualExecutions": true,
+    "callerPolicy": "any"
+  },
+  "id": "scheduled-monitor-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": []
+}

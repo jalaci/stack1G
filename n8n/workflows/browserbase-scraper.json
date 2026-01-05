@@ -1,0 +1,200 @@
+{
+  "name": "Browserbase Scraper Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook-node-id",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "browserbase-scraper",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "url",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "name": "session_id",
+              "value": "={{ $json.session_id || 'default-session' }}"
+            }
+          ]
+        }
+      },
+      "id": "set-params-node-id",
+      "name": "Set Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "session",
+        "operation": "create",
+        "sessionId": "={{ $json.session_id }}",
+        "extendedOptions": {
+          "keepAlive": true,
+          "timeout": 300
+        }
+      },
+      "id": "browserbase-session-node-id",
+      "name": "Browserbase Session",
+      "type": "n8n-nodes-base.browserbase",
+      "typeVersion": 1,
+      "position": [
+        780,
+        300
+      ],
+      "credentials": {
+        "browserbaseApi": {
+          "id": "browserbase-cred-id",
+          "name": "Browserbase API credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "scrape",
+        "url": "={{ $json.url }}",
+        "sessionId": "={{ $json.session_id }}",
+        "waitForSelector": "body",
+        "waitForTimeout": 10000
+      },
+      "id": "browserbase-scrape-node-id",
+      "name": "Browserbase Scrape",
+      "type": "n8n-nodes-base.browserbase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        300
+      ],
+      "credentials": {
+        "browserbaseApi": {
+          "id": "browserbase-cred-id",
+          "name": "Browserbase API credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extract",
+        "sessionId": "={{ $json.session_id }}",
+        "selector": "[data-testid='content'], article, .content, #main, main",
+        "attribute": "outerHTML"
+      },
+      "id": "browserbase-extract-node-id",
+      "name": "Browserbase Extract",
+      "type": "n8n-nodes-base.browserbase",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        300
+      ],
+      "credentials": {
+        "browserbaseApi": {
+          "id": "browserbase-cred-id",
+          "name": "Browserbase API credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "close",
+        "sessionId": "={{ $json.session_id }}"
+      },
+      "id": "browserbase-close-node-id",
+      "name": "Browserbase Close",
+      "type": "n8n-nodes-base.browserbase",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        300
+      ],
+      "credentials": {
+        "browserbaseApi": {
+          "id": "browserbase-cred-id",
+          "name": "Browserbase API credentials"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Parameters": {
+      "main": [
+        [
+          {
+            "node": "Browserbase Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Browserbase Session": {
+      "main": [
+        [
+          {
+            "node": "Browserbase Scrape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Browserbase Scrape": {
+      "main": [
+        [
+          {
+            "node": "Browserbase Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Browserbase Extract": {
+      "main": [
+        [
+          {
+            "node": "Browserbase Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveManualExecutions": true,
+    "callerPolicy": "any"
+  },
+  "id": "browserbase-scraper-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": []
+}
